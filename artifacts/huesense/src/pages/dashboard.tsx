@@ -1,207 +1,186 @@
+import { useEffect } from "react";
 import { Link } from "wouter";
-import { format } from "date-fns";
-import { 
-  useGetAnalysisStats, 
-  useListPalettes, 
-  useGetRecommendationSummary,
-  getGetAnalysisStatsQueryKey,
-  getListPalettesQueryKey,
-  getGetRecommendationSummaryQueryKey 
+import { motion } from "framer-motion";
+import { useUser } from "@clerk/react";
+import {
+  useGetUserProfile,
+  useListAnalyses,
+  useListPalettes,
+  useSyncUser,
 } from "@workspace/api-client-react";
-import { useAuth } from "@/context/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Camera, Palette, Sparkles, ArrowRight } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Navbar } from "@/components/layout/Navbar";
+import { ArrowRight, Sparkles, Wand2, Palette, Star, ChevronRight } from "lucide-react";
+
+const SEASON_GRADIENT: Record<string, string> = {
+  Spring: "from-orange-100 to-yellow-50",
+  Summer: "from-blue-100 to-purple-50",
+  Autumn: "from-orange-100 to-red-50",
+  Winter: "from-blue-100 to-slate-50",
+};
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const { mutateAsync: syncUser } = useSyncUser();
+  const { data: profile } = useGetUserProfile();
+  const { data: analysesData } = useListAnalyses({ limit: 3, offset: 0 });
+  const { data: palettesData } = useListPalettes();
 
-  const { data: stats, isLoading: isLoadingStats } = useGetAnalysisStats({
-    query: { queryKey: getGetAnalysisStatsQueryKey() }
-  });
+  useEffect(() => {
+    if (user) {
+      syncUser().catch(() => {});
+    }
+  }, [user?.id]);
 
-  const { data: palettesData, isLoading: isLoadingPalettes } = useListPalettes({
-    query: { queryKey: getListPalettesQueryKey() }
-  });
-
-  const { data: recSummary, isLoading: isLoadingSummary } = useGetRecommendationSummary({
-    query: { queryKey: getGetRecommendationSummaryQueryKey() }
-  });
+  const recentAnalyses = analysesData?.analyses ?? [];
+  const recentPalettes = (palettesData?.palettes ?? []).slice(0, 3);
+  const season = profile?.seasonType;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight">Welcome back, {user?.name}</h1>
-          <p className="text-muted-foreground mt-1">Your personal color intelligence hub</p>
-        </div>
-        <Button asChild className="shrink-0 gap-2">
-          <Link href="/analyze">
-            <Camera className="w-4 h-4" />
-            New Analysis
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`rounded-3xl p-7 mb-6 bg-gradient-to-br ${season ? (SEASON_GRADIENT[season] ?? "from-pink-50 to-purple-50") : "from-pink-50 to-purple-50"} border border-purple-100`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[#E91E8C] font-semibold text-sm mb-1">Welcome back</p>
+              <h1 className="text-3xl font-extrabold text-[#1A1A2E] mb-2">
+                {profile?.name ?? user?.firstName ?? "Friend"} ✨
+              </h1>
+              {season ? (
+                <p className="text-gray-600">Your color season: <span className="font-bold text-[#E91E8C]">{season}</span></p>
+              ) : (
+                <p className="text-gray-600">Discover your perfect color palette</p>
+              )}
+            </div>
+            <div className="w-14 h-14 rounded-2xl gradient-pill flex items-center justify-center shadow-lg">
+              <Sparkles className="w-7 h-7 text-white" />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 mt-6">
+            {[
+              { label: "Analyses", value: profile?.totalAnalyses ?? 0 },
+              { label: "Palettes", value: profile?.totalPalettes ?? 0 },
+              { label: "Season", value: season ?? "—" },
+            ].map(stat => (
+              <div key={stat.label} className="bg-white/70 rounded-2xl p-3 text-center">
+                <p className="text-xl font-extrabold text-[#1A1A2E]">{stat.value}</p>
+                <p className="text-xs text-gray-500 font-medium">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        <div className="grid sm:grid-cols-3 gap-4 mb-8">
+          <Link href="/quiz">
+            <motion.div whileHover={{ y: -2 }} className="gradient-cta rounded-2xl p-5 cursor-pointer group">
+              <Wand2 className="w-6 h-6 text-white mb-3" />
+              <h3 className="text-white font-bold mb-1">New Analysis</h3>
+              <p className="text-white/70 text-sm">Upload a photo to get your colors</p>
+              <ArrowRight className="w-4 h-4 text-white/70 mt-3 group-hover:translate-x-1 transition-transform" />
+            </motion.div>
           </Link>
-        </Button>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Season Summary Card */}
-        <Card className="md:col-span-2 overflow-hidden border-primary/20 shadow-sm relative">
-          <div className="absolute top-0 right-0 p-8 opacity-5">
-            <Sparkles className="w-32 h-32" />
-          </div>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" /> 
-              Your Style Profile
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoadingSummary ? (
-              <div className="space-y-4 mt-4">
-                <Skeleton className="h-10 w-48" />
-                <Skeleton className="h-4 w-full max-w-md" />
-                <Skeleton className="h-16 w-full" />
-              </div>
-            ) : recSummary?.seasonType ? (
-              <div className="space-y-6 mt-2">
-                <div>
-                  <h2 className="text-4xl font-serif font-bold text-foreground">
-                    {recSummary.seasonType}
-                  </h2>
-                  <p className="text-lg text-muted-foreground mt-1 capitalize">
-                    {recSummary.undertone} Undertone
-                  </p>
-                </div>
-                
-                {recSummary.topTip && (
-                  <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
-                    <p className="text-sm font-medium leading-relaxed">
-                      "{recSummary.topTip}"
-                    </p>
-                  </div>
-                )}
-                
-                <div>
-                  <p className="text-sm font-medium mb-3">Your Power Colors</p>
-                  <div className="flex flex-wrap gap-3">
-                    {recSummary.keyColors.slice(0, 6).map((color, i) => (
-                      <div 
-                        key={i} 
-                        className="w-10 h-10 rounded-full shadow-sm border border-border/50 transition-transform hover:scale-110"
-                        style={{ backgroundColor: color }}
-                        title="Power Color"
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="py-8 text-center space-y-4">
-                <p className="text-muted-foreground">You haven't completed a color analysis yet.</p>
-                <Button asChild variant="outline">
-                  <Link href="/analyze">Discover Your Colors</Link>
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Stats Card */}
-        <Card className="shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg">Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoadingStats ? (
-              <div className="space-y-4">
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-16 w-full" />
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <div className="flex flex-col">
-                  <span className="text-3xl font-serif font-bold">{stats?.totalAnalyses || 0}</span>
-                  <span className="text-sm text-muted-foreground">Total Analyses</span>
-                </div>
-                
-                <div className="flex flex-col">
-                  <span className="text-3xl font-serif font-bold">{palettesData?.total || 0}</span>
-                  <span className="text-sm text-muted-foreground">Saved Palettes</span>
-                </div>
-                
-                {stats?.recentAnalysis && (
-                  <div className="pt-4 border-t">
-                    <p className="text-sm font-medium mb-1">Latest Analysis</p>
-                    <p className="text-xs text-muted-foreground mb-3">
-                      {format(new Date(stats.recentAnalysis.createdAt), "MMM d, yyyy")}
-                    </p>
-                    <Button asChild variant="outline" size="sm" className="w-full">
-                      <Link href={`/analyses/${stats.recentAnalysis.id}`}>View Details</Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Palettes */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-serif font-bold tracking-tight flex items-center gap-2">
-            <Palette className="w-6 h-6" />
-            Recent Palettes
-          </h2>
-          <Button asChild variant="link" className="hidden sm:flex">
-            <Link href="/palettes">View all <ArrowRight className="w-4 h-4 ml-1" /></Link>
-          </Button>
+          <Link href="/palettes">
+            <motion.div whileHover={{ y: -2 }} className="gradient-card rounded-2xl p-5 border border-purple-100 cursor-pointer group">
+              <Palette className="w-6 h-6 text-[#E91E8C] mb-3" />
+              <h3 className="text-[#1A1A2E] font-bold mb-1">My Palettes</h3>
+              <p className="text-gray-500 text-sm">View your saved color palettes</p>
+              <ArrowRight className="w-4 h-4 text-[#E91E8C] mt-3 group-hover:translate-x-1 transition-transform" />
+            </motion.div>
+          </Link>
+          <Link href="/recommendations">
+            <motion.div whileHover={{ y: -2 }} className="gradient-card rounded-2xl p-5 border border-purple-100 cursor-pointer group">
+              <Star className="w-6 h-6 text-[#E91E8C] mb-3" />
+              <h3 className="text-[#1A1A2E] font-bold mb-1">Style Tips</h3>
+              <p className="text-gray-500 text-sm">Personalized recommendations</p>
+              <ArrowRight className="w-4 h-4 text-[#E91E8C] mt-3 group-hover:translate-x-1 transition-transform" />
+            </motion.div>
+          </Link>
         </div>
-        
-        {isLoadingPalettes ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map(i => (
-              <Skeleton key={i} className="h-48 w-full rounded-xl" />
-            ))}
+
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-[#1A1A2E]">Recent Analyses</h2>
+            <Link href="/analyses">
+              <button className="text-sm text-[#E91E8C] hover:underline flex items-center gap-1">
+                View all <ChevronRight className="w-3 h-3" />
+              </button>
+            </Link>
           </div>
-        ) : palettesData && palettesData.palettes.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {palettesData.palettes.slice(0, 3).map(palette => (
-              <Card key={palette.id} className="overflow-hidden hover:shadow-md transition-shadow">
-                <div className="h-24 flex">
-                  {palette.colors.slice(0, 5).map((color, i) => (
-                    <div 
-                      key={i} 
-                      className="flex-1 h-full" 
-                      style={{ backgroundColor: color.hex }}
-                    />
-                  ))}
-                </div>
-                <CardHeader className="p-4">
-                  <CardTitle className="text-base truncate">{palette.name}</CardTitle>
-                  <CardDescription className="text-xs truncate">
-                    {palette.colors.length} colors
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <Button asChild variant="secondary" size="sm" className="w-full">
-                    <Link href={`/palettes/${palette.id}`}>View Palette</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+          {recentAnalyses.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 text-center border border-purple-100">
+              <div className="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center mx-auto mb-3">
+                <Wand2 className="w-6 h-6 text-[#E91E8C]" />
+              </div>
+              <p className="text-gray-600 font-medium mb-1">No analyses yet</p>
+              <p className="text-gray-400 text-sm mb-4">Take your first color analysis to get started</p>
+              <Link href="/quiz">
+                <button className="gradient-cta text-white text-sm font-semibold px-5 py-2.5 rounded-full">Start Analysis</button>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {recentAnalyses.map(analysis => (
+                <Link key={analysis.id} href={`/results/${analysis.id}`}>
+                  <motion.div
+                    whileHover={{ x: 3 }}
+                    className="bg-white rounded-2xl p-4 border border-purple-100 flex items-center justify-between cursor-pointer hover:shadow-sm transition-shadow"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${SEASON_GRADIENT[analysis.seasonType] ?? "from-pink-100 to-purple-100"} flex items-center justify-center`}>
+                        <span className="text-sm font-bold text-[#E91E8C]">{analysis.seasonType[0]}</span>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-[#1A1A2E]">{analysis.seasonType} Analysis</p>
+                        <p className="text-xs text-gray-400">
+                          {new Date(analysis.createdAt).toLocaleDateString()} · {Math.round(analysis.confidence * 100)}% confidence
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex gap-1">
+                        {analysis.colors.filter(c => c.category === "best").slice(0, 4).map(c => (
+                          <div key={c.hex} className="w-4 h-4 rounded-full border border-white" style={{ backgroundColor: c.hex }} />
+                        ))}
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                    </div>
+                  </motion.div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {recentPalettes.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-[#1A1A2E]">Saved Palettes</h2>
+              <Link href="/palettes">
+                <button className="text-sm text-[#E91E8C] hover:underline flex items-center gap-1">
+                  View all <ChevronRight className="w-3 h-3" />
+                </button>
+              </Link>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {recentPalettes.map(palette => (
+                <Link key={palette.id} href={`/palettes/${palette.id}`}>
+                  <motion.div whileHover={{ y: -2 }} className="bg-white rounded-2xl p-4 border border-purple-100 cursor-pointer hover:shadow-sm transition-shadow">
+                    <div className="flex gap-1.5 mb-3">
+                      {palette.colors.slice(0, 5).map(c => (
+                        <div key={c.hex} className="flex-1 aspect-square rounded-lg" style={{ backgroundColor: c.hex }} />
+                      ))}
+                    </div>
+                    <p className="font-semibold text-[#1A1A2E] text-sm truncate">{palette.name}</p>
+                    <p className="text-xs text-gray-400">{palette.colors.length} colors</p>
+                  </motion.div>
+                </Link>
+              ))}
+            </div>
           </div>
-        ) : (
-          <Card className="border-dashed bg-muted/30">
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <Palette className="w-12 h-12 text-muted-foreground mb-4 opacity-50" />
-              <p className="text-lg font-medium">No saved palettes yet</p>
-              <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-4">
-                Save colors from your analysis results to create personal palettes.
-              </p>
-            </CardContent>
-          </Card>
         )}
       </div>
     </div>

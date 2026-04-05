@@ -8,6 +8,7 @@
 
 export interface UpdateProfileBody {
   name?: string;
+  gender?: string;
   skinTone?: string;
   hairColor?: string;
   eyeColor?: string;

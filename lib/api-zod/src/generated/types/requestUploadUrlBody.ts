@@ -5,12 +5,9 @@
  * HueSense AI API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { UserRole } from "./userRole";
 
-export interface User {
-  id: number;
-  email: string;
+export interface RequestUploadUrlBody {
   name: string;
-  role: UserRole;
-  createdAt: Date;
+  size: number;
+  contentType: string;
 }

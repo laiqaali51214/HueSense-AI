@@ -10,8 +10,6 @@ servers:
 tags:
   - name: health
     description: Health operations
-  - name: auth
-    description: Authentication
   - name: users
     description: User profile management
   - name: analysis
@@ -20,6 +18,8 @@ tags:
     description: Color palette management
   - name: recommendations
     description: Style recommendations
+  - name: storage
+    description: Object storage
   - name: admin
     description: Admin dashboard
 
@@ -37,90 +37,60 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
-  # Auth
-  /auth/register:
+  # Storage
+  /storage/uploads/request-url:
     post:
-      operationId: register
-      tags: [auth]
-      summary: Register a new user
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RegisterBody"
-      responses:
-        "201":
-          description: User registered
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "400":
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /auth/login:
-    post:
-      operationId: login
-      tags: [auth]
-      summary: Login
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoginBody"
+              $ref: "#/components/schemas/RequestUploadUrlBody"
       responses:
         "200":
-          description: Logged in
+          description: Upload URL
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "401":
-          description: Invalid credentials
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/RequestUploadUrlResponse"
 
-  /auth/logout:
-    post:
-      operationId: logout
-      tags: [auth]
-      summary: Logout
-      responses:
-        "200":
-          description: Logged out
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MessageResponse"
-
-  /auth/me:
+  /storage/objects/{objectPath}:
     get:
-      operationId: getMe
-      tags: [auth]
-      summary: Get current user
+      operationId: getObject
+      tags: [storage]
+      summary: Serve a stored object
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
-          description: Current user
+          description: Object data
           content:
-            application/json:
+            application/octet-stream:
               schema:
-                $ref: "#/components/schemas/User"
-        "401":
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                type: string
+                format: binary
 
   # Users
+  /users/sync:
+    post:
+      operationId: syncUser
+      tags: [users]
+      summary: Sync Clerk user to local DB (create if not exists)
+      responses:
+        "200":
+          description: User synced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
   /users/profile:
     get:
       operationId: getUserProfile
@@ -156,7 +126,7 @@ paths:
     post:
       operationId: createAnalysis
       tags: [analysis]
-      summary: Submit image for color analysis
+      summary: Submit image for AI color analysis
       requestBody:
         required: true
         content:
@@ -171,7 +141,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Analysis"
         "400":
-          description: Bad request / low quality image
+          description: Bad request / low quality image / no face detected
           content:
             application/json:
               schema:
@@ -200,6 +170,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/AnalysisList"
 
+  /analysis/stats:
+    get:
+      operationId: getAnalysisStats
+      tags: [analysis]
+      summary: Get user analysis statistics
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
   /analysis/{id}:
     get:
       operationId: getAnalysis
@@ -224,19 +207,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-
-  /analysis/stats:
-    get:
-      operationId: getAnalysisStats
-      tags: [analysis]
-      summary: Get user's analysis statistics (wow endpoint)
-      responses:
-        "200":
-          description: Stats summary
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AnalysisStats"
 
   # Palettes
   /palettes:
@@ -269,6 +239,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Palette"
+
+  /palettes/featured:
+    get:
+      operationId: getFeaturedPalettes
+      tags: [palettes]
+      summary: Get featured palettes
+      responses:
+        "200":
+          description: Featured palettes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaletteList"
 
   /palettes/{id}:
     get:
@@ -313,25 +296,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
 
-  /palettes/featured:
-    get:
-      operationId: getFeaturedPalettes
-      tags: [palettes]
-      summary: Get featured/trending palettes (wow endpoint)
-      responses:
-        "200":
-          description: Featured palettes
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaletteList"
-
   # Recommendations
   /recommendations:
     get:
       operationId: listRecommendations
       tags: [recommendations]
-      summary: Get color recommendations for the user
+      summary: Get personalized recommendations
       parameters:
         - name: category
           in: query
@@ -351,7 +321,7 @@ paths:
     get:
       operationId: getRecommendationSummary
       tags: [recommendations]
-      summary: Get a summary of user's color profile (wow endpoint)
+      summary: Get color profile summary
       responses:
         "200":
           description: Color profile summary
@@ -423,55 +393,26 @@ components:
           type: string
       required: [message]
 
-    # Auth
-    RegisterBody:
+    # Storage
+    RequestUploadUrlBody:
       type: object
       properties:
-        email:
-          type: string
-          format: email
-        password:
-          type: string
-          minLength: 8
         name:
           type: string
-      required: [email, password, name]
-
-    LoginBody:
-      type: object
-      properties:
-        email:
-          type: string
-          format: email
-        password:
-          type: string
-      required: [email, password]
-
-    AuthResponse:
-      type: object
-      properties:
-        user:
-          $ref: "#/components/schemas/User"
-        message:
-          type: string
-      required: [user, message]
-
-    User:
-      type: object
-      properties:
-        id:
+        size:
           type: integer
-        email:
+        contentType:
           type: string
-        name:
+      required: [name, size, contentType]
+
+    RequestUploadUrlResponse:
+      type: object
+      properties:
+        uploadURL:
           type: string
-        role:
+        objectPath:
           type: string
-          enum: [user, admin]
-        createdAt:
-          type: string
-          format: date-time
-      required: [id, email, name, role, createdAt]
+      required: [uploadURL, objectPath]
 
     # User Profile
     UserProfile:
@@ -479,6 +420,9 @@ components:
       properties:
         id:
           type: integer
+        clerkId:
+          type: string
+          nullable: true
         email:
           type: string
         name:
@@ -486,6 +430,9 @@ components:
         role:
           type: string
           enum: [user, admin]
+        gender:
+          type: string
+          nullable: true
         skinTone:
           type: string
           nullable: true
@@ -498,7 +445,6 @@ components:
         seasonType:
           type: string
           nullable: true
-          description: e.g. Spring, Summer, Autumn, Winter
         totalAnalyses:
           type: integer
         totalPalettes:
@@ -513,6 +459,8 @@ components:
       properties:
         name:
           type: string
+        gender:
+          type: string
         skinTone:
           type: string
         hairColor:
@@ -521,6 +469,26 @@ components:
           type: string
 
     # Analysis
+    QuizAnswers:
+      type: object
+      properties:
+        gender:
+          type: string
+          nullable: true
+        goals:
+          type: array
+          items:
+            type: string
+          nullable: true
+        challenges:
+          type: array
+          items:
+            type: string
+          nullable: true
+        perceivedSeason:
+          type: string
+          nullable: true
+
     CreateAnalysisBody:
       type: object
       properties:
@@ -529,10 +497,11 @@ components:
           description: Base64-encoded image data
         imageUrl:
           type: string
-          description: URL to image (alternative to base64)
+          description: Object storage path or URL to image
+        quizAnswers:
+          $ref: "#/components/schemas/QuizAnswers"
         notes:
           type: string
-      required: []
 
     ColorSwatch:
       type: object
@@ -575,6 +544,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ColorSwatch"
+        quizAnswers:
+          $ref: "#/components/schemas/QuizAnswers"
+          nullable: true
         notes:
           type: string
           nullable: true
@@ -759,10 +731,8 @@ components:
           type: integer
         recentUsers:
           type: integer
-          description: New users in last 7 days
         recentAnalyses:
           type: integer
-          description: Analyses in last 7 days
         seasonBreakdown:
           type: array
           items:

@@ -1,0 +1,121 @@
+Project: HueSense AI — AI-Powered Personal Color Analysis & Recommendation System
+
+Build a full-stack web application called HueSense AI that analyzes a user's skin tone, hair color, and eye color from a photo, then generates personalized color palettes and styling recommendations. The app should feel modern, elegant, and welcoming — think soft gradients, clean typography, and a pink/lavender/white color scheme similar to the reference screenshots provided.
+
+Tech Stack
+
+Frontend: React + Vite (TypeScript), Tailwind CSS, Framer Motion for animations
+Backend: Node.js + Express (RESTful API, already scaffolded in artifacts/api-server)
+Database: PostgreSQL (Replit built-in) for users, palettes, results, and preferences
+AI: OpenAI Vision API (GPT-4o) for image analysis and color type classification
+Auth: Clerk for secure user authentication
+Storage: Replit Object Storage for uploaded images
+User Flow & Pages
+
+1. Landing Page (/)
+
+Hero section with headline: "Discover the Colors That Were Made for You"
+Brief explanation of how the app works (3-step visual: Upload → Analyze → Discover)
+CTA button: "Start My Color Analysis"
+Soft pink-to-lavender gradient background
+Testimonials or example palette results section
+2. Onboarding Quiz (multi-step, pre-analysis)
+
+Step 1: "How do you identify?" — Female / Male / Prefer not to say
+Step 2: "What do you hope to get out of this color analysis?" — Multi-select options (discover best colors, stop wasting money, understand why colors suit me, feel confident)
+Step 3: "What is most challenging about choosing colors to wear?" — Multi-select (don't know which suit me, don't know how to mix and match, colors make me look washed out, colors don't flatter me)
+Step 4: "Which color palette do you believe suits you best?" — Visual grid showing Autumn, Summer, Spring, Winter palettes with color swatches — user picks one
+Progress bar at top showing quiz progression
+Back navigation on each step
+3. Photo Upload Page
+
+Headline: "Upload a selfie to get a personalized analysis"
+Two-panel guidance: Good photos (portrait, natural light, minimal makeup, no glasses) and Bad photos (far away, dark, group photo, flash, heavy makeup)
+Drag-and-drop upload zone + camera capture option
+Image quality validation (face detection check, minimum resolution)
+Privacy consent notice before upload
+CTA: "Accept and Upload Image"
+4. Analysis Processing Page
+
+Show the uploaded photo in a circle on the left
+Animated progress bars for each analysis stage:
+"Our AI is analyzing your image" (image + face detection)
+"Building your color palette" (skin/hair/eye tone extraction)
+"Gathering your dos and don'ts" (color compatibility rules)
+"Generating your beauty recommendations" (makeup + clothing)
+"Finding the right inspiration for you" (style examples)
+Smooth sequential progress with realistic timing
+5. Results Page
+
+Season type header: e.g., "You are an Autumn" with description
+Your Color Palette: Grid of 12–16 recommended hex colors with names
+Colors to Avoid: Grid of 6–8 colors that clash with the user's profile
+Clothing Recommendations: Category cards (tops, bottoms, dresses, outerwear) with color suggestions
+Makeup Recommendations: Foundation undertone, blush shades, lip colors, eyeshadow palettes
+Accessory Colors: Metals (gold/silver/rose gold), bag colors, shoe neutrals
+Save Palette button (saves to user profile if logged in, prompts login if not)
+Share / Download palette as PNG
+6. User Dashboard (authenticated)
+
+Saved color palettes list
+Analysis history (past uploads and results)
+Profile settings (name, photo, gender preference)
+Option to re-run analysis
+7. Admin Dashboard (/admin, role-gated)
+
+User management table (view, search, deactivate)
+Color dataset management (add/edit seasonal color rules)
+View user feedback and flagged analyses
+Usage analytics (total analyses, active users, seasonal distribution chart)
+AI Analysis Logic (Backend)
+
+When a photo is uploaded:
+
+Send image to OpenAI Vision API (GPT-4o) with a structured prompt asking it to:
+Identify skin undertone (warm/cool/neutral)
+Identify hair color category (blonde, brunette, black, red, gray, etc.)
+Identify eye color (blue, green, hazel, brown, dark brown)
+Classify the user into one of the 4 seasonal types: Spring, Summer, Autumn, Winter
+Return a JSON response with season, undertone, and recommended + avoided hex colors
+Combine the AI result with the quiz answers to refine recommendations
+Store the result in the database linked to the user session
+Database Schema
+
+users — id, clerk_id, name, email, gender, created_at
+analyses — id, user_id, image_url, season_type, undertone, ai_response (JSON), quiz_answers (JSON), created_at
+palettes — id, user_id, analysis_id, name, colors (JSON array of hex), is_saved, created_at
+color_datasets — id, season_type, color_name, hex_value, category (clothing/makeup/accessory), is_recommended
+feedback — id, user_id, analysis_id, rating, comment, created_at
+Edge Cases to Handle
+
+No face detected in uploaded image → show friendly error with tips for a better photo
+Low-quality or dark image → warn the user before proceeding
+AI returns ambiguous season → default to closest match with a note that results may vary
+User not logged in → allow guest analysis, prompt to save/sign up at results page
+API timeout or failure → show retry option with a clear message (no silent failures)
+Large image uploads → compress client-side before sending (max 5MB)
+Design System
+
+Primary colors: Soft pink #FFB6C1, Lavender #C9B8E8, White #FFFFFF, Dark text #1A1A2E
+Accent: Deep rose #E91E8C, Soft teal #4DB6AC
+Font: Inter or Plus Jakarta Sans
+Borders: Rounded corners (rounded-2xl), subtle shadows
+Buttons: Dark pill-shaped primary CTA (like the reference screenshots), outlined secondary
+Backgrounds: Soft gradient from pink to lavender on key pages, white on dashboard
+Animations: Smooth fade-in transitions between quiz steps, loading skeleton states, Framer Motion for page transitions
+Non-Functional Requirements
+
+Fully responsive (mobile-first design)
+Secure: all image uploads validated server-side, user data protected via Clerk auth
+Scalable: image analysis handled asynchronously (polling or WebSocket for progress updates)
+Accessible: proper ARIA labels, keyboard navigation, sufficient color contrast
+SEO: meta tags and Open Graph for the landing page
+Reference Screenshots Available
+
+The following reference images are in the project under @assets/ and should guide the UI design:
+
+Seasonal color wheel diagram
+Onboarding quiz screens (identity, goals, challenges, palette selection)
+Photo upload guidance screen
+Analysis processing screen with progress bars
+This is the complete spec. Build all pages and functionality as described. Do not use placeholder/mock data for the AI analysis — connect to the real OpenAI Vision API. Use Replit's built-in PostgreSQL for the database and Clerk for authentication.

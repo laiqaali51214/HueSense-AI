@@ -2,8 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, usersTable, analysesTable, palettesTable } from "@workspace/db";
 import { eq, count, gte, desc } from "drizzle-orm";
 import { ListAdminUsersQueryParams } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/auth";
-import { requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireAdmin } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -32,8 +31,8 @@ router.get("/admin/stats", requireAuth, requireAdmin, async (req, res): Promise<
     totalPalettes: Number(totalPalettesResult?.count ?? 0),
     recentUsers: Number(recentUsersResult?.count ?? 0),
     recentAnalyses: Number(recentAnalysesResult?.count ?? 0),
-    seasonBreakdown: Object.entries(seasonCounts).map(([season, count]) => ({ season, count })),
-    undertoneBreakdown: Object.entries(undertoneCounts).map(([undertone, count]) => ({ undertone, count })),
+    seasonBreakdown: Object.entries(seasonCounts).map(([season, cnt]) => ({ season, count: cnt })),
+    undertoneBreakdown: Object.entries(undertoneCounts).map(([undertone, cnt]) => ({ undertone, count: cnt })),
   });
 });
 

@@ -14,6 +14,13 @@ export const analysesTable = pgTable("analyses", {
   undertone: text("undertone").notNull(),
   confidence: real("confidence").notNull(),
   colors: jsonb("colors").notNull().$type<Array<{ hex: string; name: string; category: "best" | "neutral" | "avoid" }>>(),
+  quizAnswers: jsonb("quiz_answers").$type<{
+    gender?: string;
+    goals?: string[];
+    challenges?: string[];
+    perceivedSeason?: string;
+  } | null>(),
+  aiResponse: jsonb("ai_response").$type<Record<string, unknown> | null>(),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

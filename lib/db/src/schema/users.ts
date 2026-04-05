@@ -6,10 +6,12 @@ export const roleEnum = pgEnum("role", ["user", "admin"]);
 
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
+  clerkId: text("clerk_id").unique(),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  passwordHash: text("password_hash"),
   name: text("name").notNull(),
   role: roleEnum("role").notNull().default("user"),
+  gender: text("gender"),
   skinTone: text("skin_tone"),
   hairColor: text("hair_color"),
   eyeColor: text("eye_color"),

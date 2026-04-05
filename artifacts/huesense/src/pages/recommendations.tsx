@@ -1,155 +1,125 @@
 import { useState } from "react";
-import { 
-  useListRecommendations, 
-  getListRecommendationsQueryKey,
-  useGetRecommendationSummary,
-  getGetRecommendationSummaryQueryKey,
-  ListRecommendationsCategory
-} from "@workspace/api-client-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Shirt, Scissors, Watch, Sparkles, BookOpen } from "lucide-react";
+import { Link } from "wouter";
+import { motion } from "framer-motion";
+import { useListRecommendations, useGetRecommendationSummary } from "@workspace/api-client-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { ArrowLeft, Star, Shirt, Palette, Watch } from "lucide-react";
+
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  clothing: Shirt,
+  makeup: Palette,
+  accessories: Watch,
+};
+
+type CategoryFilter = "all" | "clothing" | "makeup" | "accessories";
 
 export default function Recommendations() {
-  const [category, setCategory] = useState<ListRecommendationsCategory>(ListRecommendationsCategory.all);
-
-  const { data: summary, isLoading: isLoadingSummary } = useGetRecommendationSummary({
-    query: { queryKey: getGetRecommendationSummaryQueryKey() }
-  });
-
-  const { data: recData, isLoading: isLoadingRecs } = useListRecommendations(
-    { category: category !== 'all' ? category : undefined },
-    { query: { queryKey: getListRecommendationsQueryKey({ category: category !== 'all' ? category : undefined }) } }
-  );
-
-  const getCategoryIcon = (cat: string) => {
-    switch(cat) {
-      case 'clothing': return <Shirt className="w-5 h-5 text-primary" />;
-      case 'makeup': return <Scissors className="w-5 h-5 text-secondary-foreground" />;
-      case 'accessories': return <Watch className="w-5 h-5 text-accent-foreground" />;
-      default: return <Sparkles className="w-5 h-5" />;
-    }
-  };
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const { data: recData, isLoading } = useListRecommendations(category !== "all" ? { category } : undefined);
+  const { data: summary } = useGetRecommendationSummary();
+  const recommendations = recData?.recommendations ?? [];
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 pb-12">
-      <div>
-        <h1 className="text-3xl font-serif font-bold tracking-tight">Style Recommendations</h1>
-        <p className="text-muted-foreground mt-1">Curated styling advice based on your color profile</p>
-      </div>
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex items-center gap-3 mb-6">
+          <Link href="/dashboard">
+            <button className="p-2 rounded-xl hover:bg-purple-50 transition-colors">
+              <ArrowLeft className="w-5 h-5 text-gray-500" />
+            </button>
+          </Link>
+          <h1 className="text-2xl font-extrabold text-[#1A1A2E]">Style Recommendations</h1>
+        </div>
 
-      {/* Style Profile Summary */}
-      {isLoadingSummary ? (
-        <Skeleton className="h-48 w-full rounded-xl" />
-      ) : summary?.seasonType ? (
-        <Card className="bg-primary/5 border-primary/20 overflow-hidden relative">
-          <div className="absolute right-0 top-0 w-1/3 h-full bg-gradient-to-l from-primary/10 to-transparent pointer-events-none" />
-          <CardContent className="p-8 md:p-10 relative z-10">
-            <div className="flex flex-col md:flex-row gap-8 items-start">
-              <div className="flex-1 space-y-4">
-                <div className="inline-flex items-center gap-2 bg-background/80 backdrop-blur px-3 py-1.5 rounded-full border shadow-sm text-sm font-medium">
-                  <Sparkles className="w-4 h-4 text-primary" />
-                  Your Style Persona
-                </div>
-                
-                <h2 className="text-3xl md:text-4xl font-serif font-bold text-foreground">
-                  The {summary.seasonType} Aesthetic
-                </h2>
-                
-                {summary.stylePersonality && (
-                  <p className="text-lg leading-relaxed text-muted-foreground max-w-2xl">
-                    {summary.stylePersonality}
-                  </p>
-                )}
+        {/* Summary card */}
+        {summary?.seasonType && (
+          <div className="gradient-card rounded-3xl p-6 border border-purple-100 mb-6">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl gradient-pill flex items-center justify-center shrink-0">
+                <Star className="w-6 h-6 text-white" />
               </div>
-              
-              <div className="shrink-0 w-full md:w-auto bg-background/80 backdrop-blur rounded-xl p-6 border shadow-sm space-y-4">
-                <h3 className="font-serif font-bold flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-primary" /> The Golden Rule
-                </h3>
-                <p className="text-sm italic text-muted-foreground max-w-[250px]">
-                  "{summary.topTip}"
+              <div className="flex-1">
+                <p className="font-bold text-[#1A1A2E] mb-1">
+                  {summary.seasonType} · <span className="capitalize text-[#E91E8C]">{summary.undertone} undertone</span>
                 </p>
+                {summary.stylePersonality && (
+                  <p className="text-gray-600 text-sm mb-3">{summary.stylePersonality}</p>
+                )}
+                {summary.topTip && (
+                  <p className="text-sm text-gray-700 italic">"{summary.topTip}"</p>
+                )}
+                {summary.keyColors.length > 0 && (
+                  <div className="flex gap-1.5 mt-3">
+                    {summary.keyColors.slice(0, 8).map(hex => (
+                      <div key={hex} className="w-6 h-6 rounded-full border-2 border-white shadow-sm" style={{ backgroundColor: hex }} />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="bg-muted/50 border-dashed">
-          <CardContent className="p-8 text-center">
-            <p className="text-muted-foreground">Complete a color analysis to see your personalized style summary.</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Recommendations List */}
-      <div className="space-y-6">
-        <Tabs value={category} onValueChange={(v) => setCategory(v as ListRecommendationsCategory)} className="w-full">
-          <TabsList className="grid grid-cols-2 md:grid-cols-4 w-full md:w-auto md:inline-grid">
-            <TabsTrigger value="all">All Advice</TabsTrigger>
-            <TabsTrigger value="clothing">Wardrobe</TabsTrigger>
-            <TabsTrigger value="makeup">Beauty</TabsTrigger>
-            <TabsTrigger value="accessories">Accessories</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {isLoadingRecs ? (
-          <div className="grid md:grid-cols-2 gap-6">
-            {[1, 2, 3, 4].map(i => (
-              <Skeleton key={i} className="h-64 w-full rounded-xl" />
-            ))}
           </div>
-        ) : recData?.recommendations && recData.recommendations.length > 0 ? (
-          <div className="grid md:grid-cols-2 gap-6">
-            {recData.recommendations.map((rec) => (
-              <Card key={rec.id} className="overflow-hidden flex flex-col hover:border-primary/50 transition-colors shadow-sm">
-                <CardHeader className="pb-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="p-2 rounded-lg bg-muted inline-flex">
-                      {getCategoryIcon(rec.category)}
-                    </div>
-                    <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
-                      {rec.category}
-                    </span>
-                  </div>
-                  <CardTitle className="text-xl font-serif leading-snug">{rec.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-1 space-y-6">
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {rec.description}
-                  </p>
-                  
-                  {rec.colors && rec.colors.length > 0 && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Key Colors</p>
-                      <div className="flex flex-wrap gap-2">
-                        {rec.colors.map((color, i) => (
-                          <div key={i} className="flex items-center gap-2 bg-muted/50 rounded-full pr-3 pl-1 py-1 border border-border/50">
-                            <div className="w-5 h-5 rounded-full shadow-sm" style={{ backgroundColor: color.hex }} />
-                            <span className="text-xs font-medium">{color.name}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-                {rec.tip && (
-                  <div className="p-4 bg-muted/30 border-t mt-auto">
-                    <p className="text-sm italic flex gap-2">
-                      <strong className="not-italic text-primary">Pro Tip:</strong> {rec.tip}
-                    </p>
-                  </div>
-                )}
-              </Card>
-            ))}
+        )}
+
+        {/* Category filter */}
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+          {(["all", "clothing", "makeup", "accessories"] as CategoryFilter[]).map(cat => (
+            <button
+              key={cat}
+              onClick={() => setCategory(cat)}
+              className={`px-4 py-2 rounded-full text-sm font-medium capitalize whitespace-nowrap transition-all ${
+                category === cat
+                  ? "gradient-cta text-white shadow-sm"
+                  : "bg-white border border-purple-100 text-gray-600 hover:border-purple-300"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {isLoading ? (
+          <div className="grid sm:grid-cols-2 gap-4">
+            {[1, 2, 3, 4].map(i => <div key={i} className="bg-white rounded-2xl h-40 animate-pulse border border-purple-100" />)}
+          </div>
+        ) : recommendations.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 text-center border border-purple-100">
+            <p className="text-gray-500 mb-4">No recommendations yet. Complete an analysis first!</p>
+            <Link href="/quiz">
+              <button className="gradient-cta text-white font-semibold px-6 py-3 rounded-full">
+                Start Analysis
+              </button>
+            </Link>
           </div>
         ) : (
-          <div className="text-center py-16 px-4 border rounded-xl bg-muted/10 border-dashed">
-            <h3 className="text-lg font-medium mb-2">No recommendations found</h3>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              We don't have styling advice for this category yet. Check back later or complete an analysis to get personalized tips.
-            </p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {recommendations.map(rec => {
+              const Icon = CATEGORY_ICONS[rec.category] ?? Star;
+              return (
+                <motion.div
+                  key={rec.id}
+                  whileHover={{ y: -2 }}
+                  className="bg-white rounded-2xl p-5 border border-purple-100 hover:shadow-sm transition-shadow"
+                >
+                  <div className="flex items-start gap-3 mb-3">
+                    <div className="w-9 h-9 rounded-xl gradient-lavender flex items-center justify-center shrink-0" style={{ background: "linear-gradient(135deg, #C9B8E8, #E8E0F5)" }}>
+                      <Icon className="w-4 h-4 text-[#E91E8C]" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-[#1A1A2E] text-sm">{rec.title}</p>
+                      <span className="text-xs capitalize text-[#E91E8C] font-medium">{rec.category}</span>
+                    </div>
+                  </div>
+                  <p className="text-gray-600 text-sm mb-3">{rec.description}</p>
+                  <p className="text-xs text-gray-500 italic mb-3">💡 {rec.tip}</p>
+                  <div className="flex gap-1.5">
+                    {rec.colors.slice(0, 5).map(c => (
+                      <div key={c.hex} title={c.name} className="w-6 h-6 rounded-full border-2 border-white shadow-sm" style={{ backgroundColor: c.hex }} />
+                    ))}
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </div>

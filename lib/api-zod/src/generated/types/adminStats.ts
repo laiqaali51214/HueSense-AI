@@ -12,9 +12,7 @@ export interface AdminStats {
   totalUsers: number;
   totalAnalyses: number;
   totalPalettes: number;
-  /** New users in last 7 days */
   recentUsers: number;
-  /** Analyses in last 7 days */
   recentAnalyses: number;
   seasonBreakdown: AdminStatsSeasonBreakdownItem[];
   undertoneBreakdown: AdminStatsUndertoneBreakdownItem[];

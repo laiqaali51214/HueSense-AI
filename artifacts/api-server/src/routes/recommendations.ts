@@ -2,19 +2,24 @@ import { Router, type IRouter } from "express";
 import { db, recommendationsTable, analysesTable, usersTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { ListRecommendationsQueryParams } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/auth";
+import { requireAuth, resolveUser } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
 router.get("/recommendations", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req.session as Record<string, unknown>).userId as number;
+  const user = await resolveUser(req);
+  if (!user) {
+    res.status(404).json({ error: "NotFound", message: "User not found" });
+    return;
+  }
+
   const params = ListRecommendationsQueryParams.safeParse(req.query);
   const category = params.success ? (params.data.category ?? "all") : "all";
 
   const allRecs = await db.select().from(recommendationsTable);
 
   const recentAnalysis = await db.select().from(analysesTable)
-    .where(eq(analysesTable.userId, userId))
+    .where(eq(analysesTable.userId, user.id))
     .orderBy(desc(analysesTable.createdAt))
     .limit(1);
 
@@ -33,12 +38,14 @@ router.get("/recommendations", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.get("/recommendations/summary", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req.session as Record<string, unknown>).userId as number;
-
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const user = await resolveUser(req);
+  if (!user) {
+    res.status(404).json({ error: "NotFound", message: "User not found" });
+    return;
+  }
 
   const recentAnalysis = await db.select().from(analysesTable)
-    .where(eq(analysesTable.userId, userId))
+    .where(eq(analysesTable.userId, user.id))
     .orderBy(desc(analysesTable.createdAt))
     .limit(1);
 
@@ -46,7 +53,7 @@ router.get("/recommendations/summary", requireAuth, async (req, res): Promise<vo
 
   if (!recentAnalysis.length) {
     res.json({
-      seasonType: user?.seasonType ?? null,
+      seasonType: user.seasonType ?? null,
       undertone: null,
       keyColors: [],
       avoidColors: [],
@@ -58,12 +65,8 @@ router.get("/recommendations/summary", requireAuth, async (req, res): Promise<vo
   }
 
   const analysis = recentAnalysis[0];
-  const bestColors = analysis.colors
-    .filter(c => c.category === "best")
-    .map(c => c.hex);
-  const avoidColors = analysis.colors
-    .filter(c => c.category === "avoid")
-    .map(c => c.hex);
+  const bestColors = analysis.colors.filter(c => c.category === "best").map(c => c.hex);
+  const avoidColors = analysis.colors.filter(c => c.category === "avoid").map(c => c.hex);
 
   const seasonPersonalities: Record<string, string> = {
     Spring: "Fresh, vibrant, and energetic",

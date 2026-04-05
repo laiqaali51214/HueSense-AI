@@ -1,139 +1,105 @@
+import { useState } from "react";
 import { Link } from "wouter";
-import { format } from "date-fns";
-import { 
-  useListPalettes, 
-  getListPalettesQueryKey,
-  useGetFeaturedPalettes,
-  getGetFeaturedPalettesQueryKey
-} from "@workspace/api-client-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Palette, Star, Plus } from "lucide-react";
+import { motion } from "framer-motion";
+import { useListPalettes, useDeletePalette } from "@workspace/api-client-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Palette, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function Palettes() {
-  const { data: userPalettes, isLoading: isLoadingUser } = useListPalettes({
-    query: { queryKey: getListPalettesQueryKey() }
-  });
+  const { data, isLoading } = useListPalettes();
+  const { mutateAsync: deletePalette } = useDeletePalette();
+  const queryClient = useQueryClient();
+  const palettes = data?.palettes ?? [];
 
-  const { data: featuredPalettes, isLoading: isLoadingFeatured } = useGetFeaturedPalettes({
-    query: { queryKey: getGetFeaturedPalettesQueryKey() }
-  });
-
-  const PaletteGrid = ({ palettes, isLoading, emptyMessage }: any) => {
-    if (isLoading) {
-      return (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4].map(i => (
-            <Skeleton key={i} className="h-64 w-full rounded-xl" />
-          ))}
-        </div>
-      );
+  const handleDelete = async (id: number) => {
+    try {
+      await deletePalette({ id });
+      queryClient.invalidateQueries({ queryKey: ["listPalettes"] });
+      toast.success("Palette deleted");
+    } catch {
+      toast.error("Failed to delete palette");
     }
-
-    if (!palettes || palettes.length === 0) {
-      return (
-        <Card className="border-dashed bg-muted/30">
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <Palette className="w-12 h-12 text-muted-foreground opacity-30 mb-4" />
-            <h3 className="text-xl font-serif font-bold mb-2">No palettes found</h3>
-            <p className="text-muted-foreground">{emptyMessage}</p>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    return (
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {palettes.map((palette: any) => (
-          <Card key={palette.id} className="overflow-hidden hover:shadow-md transition-all group flex flex-col">
-            <div className="h-32 flex flex-col">
-              <div className="flex flex-1 w-full">
-                {palette.colors.slice(0, 6).map((color: any, i: number) => (
-                  <div 
-                    key={i} 
-                    className="flex-1 h-full transition-transform hover:scale-x-110 origin-left duration-300" 
-                    style={{ backgroundColor: color.hex }}
-                    title={color.name}
-                  />
-                ))}
-              </div>
-            </div>
-            <CardHeader className="p-5 pb-3">
-              <div className="flex justify-between items-start gap-4">
-                <div>
-                  <CardTitle className="text-lg font-serif line-clamp-1">{palette.name}</CardTitle>
-                  <CardDescription className="text-xs mt-1">
-                    {format(new Date(palette.createdAt), "MMM d, yyyy")}
-                  </CardDescription>
-                </div>
-                {palette.isFeatured && (
-                  <Star className="w-4 h-4 text-yellow-500 fill-yellow-500 shrink-0" />
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="px-5 py-0 flex-1">
-              {palette.tags && palette.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {palette.tags.slice(0, 3).map((tag: string, i: number) => (
-                    <span key={i} className="text-[10px] bg-secondary/30 text-secondary-foreground px-2 py-0.5 rounded-full font-medium">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="p-5 pt-3">
-              <Button asChild variant="outline" className="w-full group-hover:border-primary group-hover:text-primary transition-colors">
-                <Link href={`/palettes/${palette.id}`}>Open Palette</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
-    );
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight">Color Library</h1>
-          <p className="text-muted-foreground mt-1">Your saved color combinations and curated inspiration</p>
-        </div>
-      </div>
-
-      <Tabs defaultValue="my-palettes" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="my-palettes" className="gap-2">
-            <Palette className="w-4 h-4" /> My Palettes
-          </TabsTrigger>
-          <TabsTrigger value="featured" className="gap-2">
-            <Star className="w-4 h-4" /> Inspiration
-          </TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="my-palettes" className="space-y-6">
-          <PaletteGrid 
-            palettes={userPalettes?.palettes} 
-            isLoading={isLoadingUser} 
-            emptyMessage="Save a palette from your analysis results to see it here."
-          />
-        </TabsContent>
-        
-        <TabsContent value="featured">
-          <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold">Curated by Stylists</h2>
-            <p className="text-sm text-muted-foreground">Trending and seasonal color combinations for your inspiration.</p>
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Link href="/dashboard">
+              <button className="p-2 rounded-xl hover:bg-purple-50 transition-colors">
+                <ArrowLeft className="w-5 h-5 text-gray-500" />
+              </button>
+            </Link>
+            <h1 className="text-2xl font-extrabold text-[#1A1A2E]">My Palettes</h1>
           </div>
-          <PaletteGrid 
-            palettes={featuredPalettes?.palettes} 
-            isLoading={isLoadingFeatured} 
-            emptyMessage="No featured palettes available right now."
-          />
-        </TabsContent>
-      </Tabs>
+          <Link href="/quiz">
+            <button className="flex items-center gap-2 gradient-cta text-white text-sm font-semibold px-4 py-2.5 rounded-full">
+              <Plus className="w-4 h-4" />
+              New Analysis
+            </button>
+          </Link>
+        </div>
+
+        {isLoading ? (
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {[1, 2, 3].map(i => <div key={i} className="bg-white rounded-2xl h-40 animate-pulse border border-purple-100" />)}
+          </div>
+        ) : palettes.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 text-center border border-purple-100">
+            <div className="w-16 h-16 rounded-2xl bg-purple-100 flex items-center justify-center mx-auto mb-4">
+              <Palette className="w-8 h-8 text-[#E91E8C]" />
+            </div>
+            <h3 className="text-xl font-bold text-[#1A1A2E] mb-2">No palettes yet</h3>
+            <p className="text-gray-500 mb-6">Complete a color analysis to get your first palette</p>
+            <Link href="/quiz">
+              <button className="gradient-cta text-white font-semibold px-6 py-3 rounded-full">
+                Start Analysis
+              </button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {palettes.map(palette => (
+              <motion.div
+                key={palette.id}
+                whileHover={{ y: -2 }}
+                className="bg-white rounded-2xl p-5 border border-purple-100 hover:shadow-sm transition-shadow group"
+              >
+                <div className="flex gap-1.5 mb-4">
+                  {palette.colors.slice(0, 5).map(c => (
+                    <div key={c.hex} className="flex-1 aspect-square rounded-xl shadow-sm" style={{ backgroundColor: c.hex }} />
+                  ))}
+                </div>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <Link href={`/palettes/${palette.id}`}>
+                      <p className="font-bold text-[#1A1A2E] truncate hover:text-[#E91E8C] transition-colors cursor-pointer">{palette.name}</p>
+                    </Link>
+                    <p className="text-xs text-gray-400">{palette.colors.length} colors · {new Date(palette.createdAt).toLocaleDateString()}</p>
+                    {palette.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {palette.tags.slice(0, 2).map(tag => (
+                          <span key={tag} className="text-xs bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => handleDelete(palette.id)}
+                    className="ml-2 p-1.5 rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

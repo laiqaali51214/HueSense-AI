@@ -22,7 +22,6 @@ import type {
   Analysis,
   AnalysisList,
   AnalysisStats,
-  AuthResponse,
   CreateAnalysisBody,
   CreatePaletteBody,
   ErrorResponse,
@@ -30,15 +29,14 @@ import type {
   ListAdminUsersParams,
   ListAnalysesParams,
   ListRecommendationsParams,
-  LoginBody,
   MessageResponse,
   Palette,
   PaletteList,
   RecommendationList,
   RecommendationSummary,
-  RegisterBody,
+  RequestUploadUrlBody,
+  RequestUploadUrlResponse,
   UpdateProfileBody,
-  User,
   UserProfile,
 } from "./api.schemas";
 
@@ -127,211 +125,42 @@ export function useHealthCheck<
 }
 
 /**
- * @summary Register a new user
+ * @summary Request a presigned upload URL
  */
-export const getRegisterUrl = () => {
-  return `/api/auth/register`;
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
 };
 
-export const register = async (
-  registerBody: RegisterBody,
+export const requestUploadUrl = async (
+  requestUploadUrlBody: RequestUploadUrlBody,
   options?: RequestInit,
-): Promise<AuthResponse> => {
-  return customFetch<AuthResponse>(getRegisterUrl(), {
+): Promise<RequestUploadUrlResponse> => {
+  return customFetch<RequestUploadUrlResponse>(getRequestUploadUrlUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(registerBody),
+    body: JSON.stringify(requestUploadUrlBody),
   });
 };
 
-export const getRegisterMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof register>>,
-    TError,
-    { data: BodyType<RegisterBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof register>>,
-  TError,
-  { data: BodyType<RegisterBody> },
-  TContext
-> => {
-  const mutationKey = ["register"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof register>>,
-    { data: BodyType<RegisterBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return register(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type RegisterMutationResult = NonNullable<
-  Awaited<ReturnType<typeof register>>
->;
-export type RegisterMutationBody = BodyType<RegisterBody>;
-export type RegisterMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Register a new user
- */
-export const useRegister = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof register>>,
-    TError,
-    { data: BodyType<RegisterBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof register>>,
-  TError,
-  { data: BodyType<RegisterBody> },
-  TContext
-> => {
-  return useMutation(getRegisterMutationOptions(options));
-};
-
-/**
- * @summary Login
- */
-export const getLoginUrl = () => {
-  return `/api/auth/login`;
-};
-
-export const login = async (
-  loginBody: LoginBody,
-  options?: RequestInit,
-): Promise<AuthResponse> => {
-  return customFetch<AuthResponse>(getLoginUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(loginBody),
-  });
-};
-
-export const getLoginMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof login>>,
-    TError,
-    { data: BodyType<LoginBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof login>>,
-  TError,
-  { data: BodyType<LoginBody> },
-  TContext
-> => {
-  const mutationKey = ["login"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof login>>,
-    { data: BodyType<LoginBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return login(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type LoginMutationResult = NonNullable<
-  Awaited<ReturnType<typeof login>>
->;
-export type LoginMutationBody = BodyType<LoginBody>;
-export type LoginMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Login
- */
-export const useLogin = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof login>>,
-    TError,
-    { data: BodyType<LoginBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof login>>,
-  TError,
-  { data: BodyType<LoginBody> },
-  TContext
-> => {
-  return useMutation(getLoginMutationOptions(options));
-};
-
-/**
- * @summary Logout
- */
-export const getLogoutUrl = () => {
-  return `/api/auth/logout`;
-};
-
-export const logout = async (
-  options?: RequestInit,
-): Promise<MessageResponse> => {
-  return customFetch<MessageResponse>(getLogoutUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getLogoutMutationOptions = <
+export const getRequestUploadUrlMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof logout>>,
+    Awaited<ReturnType<typeof requestUploadUrl>>,
     TError,
-    void,
+    { data: BodyType<RequestUploadUrlBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof logout>>,
+  Awaited<ReturnType<typeof requestUploadUrl>>,
   TError,
-  void,
+  { data: BodyType<RequestUploadUrlBody> },
   TContext
 > => {
-  const mutationKey = ["logout"];
+  const mutationKey = ["requestUploadUrl"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -341,99 +170,123 @@ export const getLogoutMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof logout>>,
-    void
-  > = () => {
-    return logout(requestOptions);
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<RequestUploadUrlBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type LogoutMutationResult = NonNullable<
-  Awaited<ReturnType<typeof logout>>
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
 >;
-
-export type LogoutMutationError = ErrorType<unknown>;
+export type RequestUploadUrlMutationBody = BodyType<RequestUploadUrlBody>;
+export type RequestUploadUrlMutationError = ErrorType<unknown>;
 
 /**
- * @summary Logout
+ * @summary Request a presigned upload URL
  */
-export const useLogout = <
+export const useRequestUploadUrl = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof logout>>,
+    Awaited<ReturnType<typeof requestUploadUrl>>,
     TError,
-    void,
+    { data: BodyType<RequestUploadUrlBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof logout>>,
+  Awaited<ReturnType<typeof requestUploadUrl>>,
   TError,
-  void,
+  { data: BodyType<RequestUploadUrlBody> },
   TContext
 > => {
-  return useMutation(getLogoutMutationOptions(options));
+  return useMutation(getRequestUploadUrlMutationOptions(options));
 };
 
 /**
- * @summary Get current user
+ * @summary Serve a stored object
  */
-export const getGetMeUrl = () => {
-  return `/api/auth/me`;
+export const getGetObjectUrl = (objectPath: string) => {
+  return `/api/storage/objects/${objectPath}`;
 };
 
-export const getMe = async (options?: RequestInit): Promise<User> => {
-  return customFetch<User>(getGetMeUrl(), {
+export const getObject = async (
+  objectPath: string,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getGetObjectUrl(objectPath), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetMeQueryKey = () => {
-  return [`/api/auth/me`] as const;
+export const getGetObjectQueryKey = (objectPath: string) => {
+  return [`/api/storage/objects/${objectPath}`] as const;
 };
 
-export const getGetMeQueryOptions = <
-  TData = Awaited<ReturnType<typeof getMe>>,
-  TError = ErrorType<ErrorResponse>,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
+export const getGetObjectQueryOptions = <
+  TData = Awaited<ReturnType<typeof getObject>>,
+  TError = ErrorType<unknown>,
+>(
+  objectPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getObject>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetMeQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getGetObjectQueryKey(objectPath);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getObject>>> = ({
     signal,
-  }) => getMe({ signal, ...requestOptions });
+  }) => getObject(objectPath, { signal, ...requestOptions });
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getMe>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!objectPath,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getObject>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
 };
 
-export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>;
-export type GetMeQueryError = ErrorType<ErrorResponse>;
+export type GetObjectQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getObject>>
+>;
+export type GetObjectQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get current user
+ * @summary Serve a stored object
  */
 
-export function useGetMe<
-  TData = Awaited<ReturnType<typeof getMe>>,
-  TError = ErrorType<ErrorResponse>,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetMeQueryOptions(options);
+export function useGetObject<
+  TData = Awaited<ReturnType<typeof getObject>>,
+  TError = ErrorType<unknown>,
+>(
+  objectPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getObject>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetObjectQueryOptions(objectPath, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -441,6 +294,85 @@ export function useGetMe<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Sync Clerk user to local DB (create if not exists)
+ */
+export const getSyncUserUrl = () => {
+  return `/api/users/sync`;
+};
+
+export const syncUser = async (options?: RequestInit): Promise<UserProfile> => {
+  return customFetch<UserProfile>(getSyncUserUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSyncUserMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncUser>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof syncUser>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["syncUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof syncUser>>,
+    void
+  > = () => {
+    return syncUser(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SyncUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof syncUser>>
+>;
+
+export type SyncUserMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Sync Clerk user to local DB (create if not exists)
+ */
+export const useSyncUser = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncUser>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof syncUser>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getSyncUserMutationOptions(options));
+};
 
 /**
  * @summary Get user profile
@@ -604,7 +536,7 @@ export const useUpdateUserProfile = <
 };
 
 /**
- * @summary Submit image for color analysis
+ * @summary Submit image for AI color analysis
  */
 export const getCreateAnalysisUrl = () => {
   return `/api/analysis`;
@@ -667,7 +599,7 @@ export type CreateAnalysisMutationBody = BodyType<CreateAnalysisBody>;
 export type CreateAnalysisMutationError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Submit image for color analysis
+ * @summary Submit image for AI color analysis
  */
 export const useCreateAnalysis = <
   TError = ErrorType<ErrorResponse>,
@@ -784,6 +716,81 @@ export function useListAnalyses<
 }
 
 /**
+ * @summary Get user analysis statistics
+ */
+export const getGetAnalysisStatsUrl = () => {
+  return `/api/analysis/stats`;
+};
+
+export const getAnalysisStats = async (
+  options?: RequestInit,
+): Promise<AnalysisStats> => {
+  return customFetch<AnalysisStats>(getGetAnalysisStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAnalysisStatsQueryKey = () => {
+  return [`/api/analysis/stats`] as const;
+};
+
+export const getGetAnalysisStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAnalysisStatsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAnalysisStats>>
+  > = ({ signal }) => getAnalysisStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAnalysisStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAnalysisStats>>
+>;
+export type GetAnalysisStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get user analysis statistics
+ */
+
+export function useGetAnalysisStats<
+  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAnalysisStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Get analysis by ID
  */
 export const getGetAnalysisUrl = (id: number) => {
@@ -862,81 +869,6 @@ export function useGetAnalysis<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetAnalysisQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Get user's analysis statistics (wow endpoint)
- */
-export const getGetAnalysisStatsUrl = () => {
-  return `/api/analysis/stats`;
-};
-
-export const getAnalysisStats = async (
-  options?: RequestInit,
-): Promise<AnalysisStats> => {
-  return customFetch<AnalysisStats>(getGetAnalysisStatsUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetAnalysisStatsQueryKey = () => {
-  return [`/api/analysis/stats`] as const;
-};
-
-export const getGetAnalysisStatsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getAnalysisStats>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetAnalysisStatsQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getAnalysisStats>>
-  > = ({ signal }) => getAnalysisStats({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getAnalysisStats>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetAnalysisStatsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getAnalysisStats>>
->;
-export type GetAnalysisStatsQueryError = ErrorType<unknown>;
-
-/**
- * @summary Get user's analysis statistics (wow endpoint)
- */
-
-export function useGetAnalysisStats<
-  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getAnalysisStats>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetAnalysisStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -1105,6 +1037,81 @@ export const useCreatePalette = <
 > => {
   return useMutation(getCreatePaletteMutationOptions(options));
 };
+
+/**
+ * @summary Get featured palettes
+ */
+export const getGetFeaturedPalettesUrl = () => {
+  return `/api/palettes/featured`;
+};
+
+export const getFeaturedPalettes = async (
+  options?: RequestInit,
+): Promise<PaletteList> => {
+  return customFetch<PaletteList>(getGetFeaturedPalettesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFeaturedPalettesQueryKey = () => {
+  return [`/api/palettes/featured`] as const;
+};
+
+export const getGetFeaturedPalettesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFeaturedPalettes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFeaturedPalettes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFeaturedPalettesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFeaturedPalettes>>
+  > = ({ signal }) => getFeaturedPalettes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFeaturedPalettes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFeaturedPalettesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFeaturedPalettes>>
+>;
+export type GetFeaturedPalettesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get featured palettes
+ */
+
+export function useGetFeaturedPalettes<
+  TData = Awaited<ReturnType<typeof getFeaturedPalettes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFeaturedPalettes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFeaturedPalettesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get palette by ID
@@ -1278,82 +1285,7 @@ export const useDeletePalette = <
 };
 
 /**
- * @summary Get featured/trending palettes (wow endpoint)
- */
-export const getGetFeaturedPalettesUrl = () => {
-  return `/api/palettes/featured`;
-};
-
-export const getFeaturedPalettes = async (
-  options?: RequestInit,
-): Promise<PaletteList> => {
-  return customFetch<PaletteList>(getGetFeaturedPalettesUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetFeaturedPalettesQueryKey = () => {
-  return [`/api/palettes/featured`] as const;
-};
-
-export const getGetFeaturedPalettesQueryOptions = <
-  TData = Awaited<ReturnType<typeof getFeaturedPalettes>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getFeaturedPalettes>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetFeaturedPalettesQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getFeaturedPalettes>>
-  > = ({ signal }) => getFeaturedPalettes({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getFeaturedPalettes>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetFeaturedPalettesQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getFeaturedPalettes>>
->;
-export type GetFeaturedPalettesQueryError = ErrorType<unknown>;
-
-/**
- * @summary Get featured/trending palettes (wow endpoint)
- */
-
-export function useGetFeaturedPalettes<
-  TData = Awaited<ReturnType<typeof getFeaturedPalettes>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getFeaturedPalettes>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetFeaturedPalettesQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Get color recommendations for the user
+ * @summary Get personalized recommendations
  */
 export const getListRecommendationsUrl = (
   params?: ListRecommendationsParams,
@@ -1426,7 +1358,7 @@ export type ListRecommendationsQueryResult = NonNullable<
 export type ListRecommendationsQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get color recommendations for the user
+ * @summary Get personalized recommendations
  */
 
 export function useListRecommendations<
@@ -1453,7 +1385,7 @@ export function useListRecommendations<
 }
 
 /**
- * @summary Get a summary of user's color profile (wow endpoint)
+ * @summary Get color profile summary
  */
 export const getGetRecommendationSummaryUrl = () => {
   return `/api/recommendations/summary`;
@@ -1505,7 +1437,7 @@ export type GetRecommendationSummaryQueryResult = NonNullable<
 export type GetRecommendationSummaryQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get a summary of user's color profile (wow endpoint)
+ * @summary Get color profile summary
  */
 
 export function useGetRecommendationSummary<

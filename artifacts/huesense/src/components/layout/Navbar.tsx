@@ -1,107 +1,145 @@
+import { useUser, useClerk, Show } from "@clerk/react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/context/AuthContext";
-import { useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Droplet, LogOut, Menu } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Sparkles, Menu, X, LogOut, User, LayoutDashboard, Palette, Wand2, Star, Settings } from "lucide-react";
+import { useState } from "react";
 
-export function Navbar({ onMenuClick }: { onMenuClick?: () => void }) {
-  const { user, isAuthenticated } = useAuth();
-  const [, setLocation] = useLocation();
-  const queryClient = useQueryClient();
-  const logoutMutation = useLogout();
+const NAV_LINKS = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/quiz", label: "Analyze", icon: Wand2 },
+  { href: "/palettes", label: "Palettes", icon: Palette },
+  { href: "/recommendations", label: "Style Tips", icon: Star },
+];
 
-  const handleLogout = () => {
-    logoutMutation.mutate(undefined, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
-        setLocation("/");
-      },
-    });
-  };
+export function Navbar() {
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const [location] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const isAdmin = (user?.publicMetadata?.role as string) === "admin";
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center px-4 md:px-6">
-        {isAuthenticated && onMenuClick && (
-          <Button variant="ghost" size="icon" className="mr-2 md:hidden" onClick={onMenuClick}>
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">Toggle menu</span>
-          </Button>
-        )}
-        
-        <Link href={isAuthenticated ? "/dashboard" : "/"} className="flex items-center gap-2 mr-6">
-          <div className="bg-primary text-primary-foreground p-1.5 rounded-md">
-            <Droplet className="h-5 w-5" />
+    <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-purple-100 shadow-sm">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <Link href="/dashboard">
+          <div className="flex items-center gap-2 cursor-pointer">
+            <div className="w-8 h-8 rounded-lg gradient-pill flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-bold text-[#1A1A2E] text-lg">HueSense AI</span>
           </div>
-          <span className="font-serif font-bold text-xl tracking-tight hidden sm:inline-block">
-            HueSense
-          </span>
         </Link>
 
-        <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
-          <div className="w-full flex-1 md:w-auto md:flex-none">
-            {/* Search or other nav items could go here */}
-          </div>
-          
-          <nav className="flex items-center gap-2">
-            {isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-                    <Avatar className="h-9 w-9 border border-primary/20">
-                      <AvatarFallback className="bg-secondary text-secondary-foreground font-medium">
-                        {user?.name?.charAt(0).toUpperCase() || "U"}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <div className="flex items-center justify-start gap-2 p-2">
-                    <div className="flex flex-col space-y-1 leading-none">
-                      <p className="font-medium">{user?.name}</p>
-                      <p className="w-[200px] truncate text-sm text-muted-foreground">
-                        {user?.email}
-                      </p>
-                    </div>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="cursor-pointer w-full">Profile Settings</Link>
-                  </DropdownMenuItem>
-                  {user?.role === 'admin' && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="cursor-pointer w-full">Admin Dashboard</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer" onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <>
-                <Button variant="ghost" asChild className="hidden sm:inline-flex">
-                  <Link href="/login">Log in</Link>
-                </Button>
-                <Button asChild>
-                  <Link href="/register">Get Started</Link>
-                </Button>
-              </>
+        <Show when="signed-in">
+          <div className="hidden md:flex items-center gap-1">
+            {NAV_LINKS.map(link => (
+              <Link key={link.href} href={link.href}>
+                <button className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                  location.startsWith(link.href) ? "bg-pink-50 text-[#E91E8C]" : "text-gray-600 hover:text-[#E91E8C] hover:bg-pink-50"
+                }`}>
+                  <link.icon className="w-4 h-4" />
+                  {link.label}
+                </button>
+              </Link>
+            ))}
+            {isAdmin && (
+              <Link href="/admin">
+                <button className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                  location === "/admin" ? "bg-pink-50 text-[#E91E8C]" : "text-gray-600 hover:text-[#E91E8C] hover:bg-pink-50"
+                }`}>
+                  <Settings className="w-4 h-4" />
+                  Admin
+                </button>
+              </Link>
             )}
-          </nav>
-        </div>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3 relative">
+            <button
+              onClick={() => setDropdownOpen(d => !d)}
+              onBlur={() => setTimeout(() => setDropdownOpen(false), 200)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-purple-50 transition-colors"
+            >
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt="" className="w-7 h-7 rounded-full" />
+              ) : (
+                <div className="w-7 h-7 rounded-full gradient-pill flex items-center justify-center text-white text-xs font-bold">
+                  {user?.firstName?.[0] ?? "U"}
+                </div>
+              )}
+              <span className="text-sm font-medium text-[#1A1A2E]">{user?.firstName ?? "User"}</span>
+            </button>
+
+            {dropdownOpen && (
+              <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-lg border border-purple-100 py-2 z-50">
+                <Link href="/profile">
+                  <button className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors">
+                    <User className="w-4 h-4" />
+                    Profile
+                  </button>
+                </Link>
+                <hr className="my-1 border-purple-100" />
+                <button
+                  onClick={() => signOut()}
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign Out
+                </button>
+              </div>
+            )}
+          </div>
+        </Show>
+
+        <Show when="signed-out">
+          <div className="flex items-center gap-3">
+            <Link href="/sign-in">
+              <button className="text-sm font-medium text-gray-600 hover:text-[#E91E8C] px-3 py-2 transition-colors">
+                Sign In
+              </button>
+            </Link>
+            <Link href="/sign-up">
+              <button className="gradient-cta text-white text-sm font-semibold px-4 py-2 rounded-full">
+                Get Started
+              </button>
+            </Link>
+          </div>
+        </Show>
+
+        <Show when="signed-in">
+          <button
+            onClick={() => setMobileOpen(o => !o)}
+            className="md:hidden p-2 rounded-xl hover:bg-purple-50"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </Show>
       </div>
-    </header>
+
+      {mobileOpen && (
+        <div className="md:hidden border-t border-purple-100 bg-white px-4 py-3 space-y-1">
+          {NAV_LINKS.map(link => (
+            <Link key={link.href} href={link.href}>
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-pink-50 hover:text-[#E91E8C] transition-colors text-left"
+              >
+                <link.icon className="w-4 h-4" />
+                {link.label}
+              </button>
+            </Link>
+          ))}
+          <hr className="border-purple-100 my-2" />
+          <button
+            onClick={() => { signOut(); setMobileOpen(false); }}
+            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-colors text-left"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+        </div>
+      )}
+    </nav>
   );
 }

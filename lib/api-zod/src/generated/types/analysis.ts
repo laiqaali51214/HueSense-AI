@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ColorSwatch } from "./colorSwatch";
+import type { QuizAnswers } from "./quizAnswers";
 
 export interface Analysis {
   id: number;
@@ -20,6 +21,7 @@ export interface Analysis {
   undertone: string;
   confidence: number;
   colors: ColorSwatch[];
+  quizAnswers?: QuizAnswers | null;
   notes?: string | null;
   createdAt: Date;
 }

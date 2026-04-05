@@ -5,11 +5,13 @@
  * HueSense AI API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { QuizAnswers } from "./quizAnswers";
 
 export interface CreateAnalysisBody {
   /** Base64-encoded image data */
   imageBase64?: string;
-  /** URL to image (alternative to base64) */
+  /** Object storage path or URL to image */
   imageUrl?: string;
+  quizAnswers?: QuizAnswers;
   notes?: string;
 }

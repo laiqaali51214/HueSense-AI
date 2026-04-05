@@ -15,50 +15,42 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * @summary Register a new user
+ * @summary Request a presigned upload URL
  */
-export const registerBodyPasswordMin = 8;
-
-export const RegisterBody = zod.object({
-  email: zod.string().email(),
-  password: zod.string().min(registerBodyPasswordMin),
+export const RequestUploadUrlBody = zod.object({
   name: zod.string(),
+  size: zod.number(),
+  contentType: zod.string(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
 });
 
 /**
- * @summary Login
+ * @summary Serve a stored object
  */
-export const LoginBody = zod.object({
-  email: zod.string().email(),
-  password: zod.string(),
-});
-
-export const LoginResponse = zod.object({
-  user: zod.object({
-    id: zod.number(),
-    email: zod.string(),
-    name: zod.string(),
-    role: zod.enum(["user", "admin"]),
-    createdAt: zod.coerce.date(),
-  }),
-  message: zod.string(),
+export const GetObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
 });
 
 /**
- * @summary Logout
+ * @summary Sync Clerk user to local DB (create if not exists)
  */
-export const LogoutResponse = zod.object({
-  message: zod.string(),
-});
-
-/**
- * @summary Get current user
- */
-export const GetMeResponse = zod.object({
+export const SyncUserResponse = zod.object({
   id: zod.number(),
+  clerkId: zod.string().nullish(),
   email: zod.string(),
   name: zod.string(),
   role: zod.enum(["user", "admin"]),
+  gender: zod.string().nullish(),
+  skinTone: zod.string().nullish(),
+  hairColor: zod.string().nullish(),
+  eyeColor: zod.string().nullish(),
+  seasonType: zod.string().nullish(),
+  totalAnalyses: zod.number(),
+  totalPalettes: zod.number(),
   createdAt: zod.coerce.date(),
 });
 
@@ -67,16 +59,15 @@ export const GetMeResponse = zod.object({
  */
 export const GetUserProfileResponse = zod.object({
   id: zod.number(),
+  clerkId: zod.string().nullish(),
   email: zod.string(),
   name: zod.string(),
   role: zod.enum(["user", "admin"]),
+  gender: zod.string().nullish(),
   skinTone: zod.string().nullish(),
   hairColor: zod.string().nullish(),
   eyeColor: zod.string().nullish(),
-  seasonType: zod
-    .string()
-    .nullish()
-    .describe("e.g. Spring, Summer, Autumn, Winter"),
+  seasonType: zod.string().nullish(),
   totalAnalyses: zod.number(),
   totalPalettes: zod.number(),
   createdAt: zod.coerce.date(),
@@ -87,6 +78,7 @@ export const GetUserProfileResponse = zod.object({
  */
 export const UpdateUserProfileBody = zod.object({
   name: zod.string().optional(),
+  gender: zod.string().optional(),
   skinTone: zod.string().optional(),
   hairColor: zod.string().optional(),
   eyeColor: zod.string().optional(),
@@ -94,30 +86,37 @@ export const UpdateUserProfileBody = zod.object({
 
 export const UpdateUserProfileResponse = zod.object({
   id: zod.number(),
+  clerkId: zod.string().nullish(),
   email: zod.string(),
   name: zod.string(),
   role: zod.enum(["user", "admin"]),
+  gender: zod.string().nullish(),
   skinTone: zod.string().nullish(),
   hairColor: zod.string().nullish(),
   eyeColor: zod.string().nullish(),
-  seasonType: zod
-    .string()
-    .nullish()
-    .describe("e.g. Spring, Summer, Autumn, Winter"),
+  seasonType: zod.string().nullish(),
   totalAnalyses: zod.number(),
   totalPalettes: zod.number(),
   createdAt: zod.coerce.date(),
 });
 
 /**
- * @summary Submit image for color analysis
+ * @summary Submit image for AI color analysis
  */
 export const CreateAnalysisBody = zod.object({
   imageBase64: zod.string().optional().describe("Base64-encoded image data"),
   imageUrl: zod
     .string()
     .optional()
-    .describe("URL to image (alternative to base64)"),
+    .describe("Object storage path or URL to image"),
+  quizAnswers: zod
+    .object({
+      gender: zod.string().nullish(),
+      goals: zod.array(zod.string()).nullish(),
+      challenges: zod.array(zod.string()).nullish(),
+      perceivedSeason: zod.string().nullish(),
+    })
+    .optional(),
   notes: zod.string().optional(),
 });
 
@@ -151,6 +150,14 @@ export const ListAnalysesResponse = zod.object({
           category: zod.enum(["best", "neutral", "avoid"]),
         }),
       ),
+      quizAnswers: zod
+        .object({
+          gender: zod.string().nullish(),
+          goals: zod.array(zod.string()).nullish(),
+          challenges: zod.array(zod.string()).nullish(),
+          perceivedSeason: zod.string().nullish(),
+        })
+        .nullish(),
       notes: zod.string().nullish(),
       createdAt: zod.coerce.date(),
     }),
@@ -158,6 +165,51 @@ export const ListAnalysesResponse = zod.object({
   total: zod.number(),
   limit: zod.number(),
   offset: zod.number(),
+});
+
+/**
+ * @summary Get user analysis statistics
+ */
+export const GetAnalysisStatsResponse = zod.object({
+  totalAnalyses: zod.number(),
+  mostCommonSeason: zod.string().nullish(),
+  mostCommonUndertone: zod.string().nullish(),
+  recentAnalysis: zod
+    .object({
+      id: zod.number(),
+      userId: zod.number(),
+      imageUrl: zod.string().nullish(),
+      skinTone: zod.string(),
+      hairColor: zod.string(),
+      eyeColor: zod.string(),
+      seasonType: zod.string().describe("Spring, Summer, Autumn, Winter"),
+      undertone: zod.string().describe("warm, cool, neutral"),
+      confidence: zod.number(),
+      colors: zod.array(
+        zod.object({
+          hex: zod.string(),
+          name: zod.string(),
+          category: zod.enum(["best", "neutral", "avoid"]),
+        }),
+      ),
+      quizAnswers: zod
+        .object({
+          gender: zod.string().nullish(),
+          goals: zod.array(zod.string()).nullish(),
+          challenges: zod.array(zod.string()).nullish(),
+          perceivedSeason: zod.string().nullish(),
+        })
+        .nullish(),
+      notes: zod.string().nullish(),
+      createdAt: zod.coerce.date(),
+    })
+    .nullish(),
+  seasonBreakdown: zod.array(
+    zod.object({
+      season: zod.string(),
+      count: zod.number(),
+    }),
+  ),
 });
 
 /**
@@ -184,45 +236,16 @@ export const GetAnalysisResponse = zod.object({
       category: zod.enum(["best", "neutral", "avoid"]),
     }),
   ),
-  notes: zod.string().nullish(),
-  createdAt: zod.coerce.date(),
-});
-
-/**
- * @summary Get user's analysis statistics (wow endpoint)
- */
-export const GetAnalysisStatsResponse = zod.object({
-  totalAnalyses: zod.number(),
-  mostCommonSeason: zod.string().nullish(),
-  mostCommonUndertone: zod.string().nullish(),
-  recentAnalysis: zod
+  quizAnswers: zod
     .object({
-      id: zod.number(),
-      userId: zod.number(),
-      imageUrl: zod.string().nullish(),
-      skinTone: zod.string(),
-      hairColor: zod.string(),
-      eyeColor: zod.string(),
-      seasonType: zod.string().describe("Spring, Summer, Autumn, Winter"),
-      undertone: zod.string().describe("warm, cool, neutral"),
-      confidence: zod.number(),
-      colors: zod.array(
-        zod.object({
-          hex: zod.string(),
-          name: zod.string(),
-          category: zod.enum(["best", "neutral", "avoid"]),
-        }),
-      ),
-      notes: zod.string().nullish(),
-      createdAt: zod.coerce.date(),
+      gender: zod.string().nullish(),
+      goals: zod.array(zod.string()).nullish(),
+      challenges: zod.array(zod.string()).nullish(),
+      perceivedSeason: zod.string().nullish(),
     })
     .nullish(),
-  seasonBreakdown: zod.array(
-    zod.object({
-      season: zod.string(),
-      count: zod.number(),
-    }),
-  ),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
 });
 
 /**
@@ -269,6 +292,32 @@ export const CreatePaletteBody = zod.object({
 });
 
 /**
+ * @summary Get featured palettes
+ */
+export const GetFeaturedPalettesResponse = zod.object({
+  palettes: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number(),
+      name: zod.string(),
+      description: zod.string().nullish(),
+      colors: zod.array(
+        zod.object({
+          hex: zod.string(),
+          name: zod.string(),
+          category: zod.enum(["best", "neutral", "avoid"]),
+        }),
+      ),
+      analysisId: zod.number().nullish(),
+      tags: zod.array(zod.string()),
+      isFeatured: zod.boolean(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
  * @summary Get palette by ID
  */
 export const GetPaletteParams = zod.object({
@@ -305,33 +354,7 @@ export const DeletePaletteResponse = zod.object({
 });
 
 /**
- * @summary Get featured/trending palettes (wow endpoint)
- */
-export const GetFeaturedPalettesResponse = zod.object({
-  palettes: zod.array(
-    zod.object({
-      id: zod.number(),
-      userId: zod.number(),
-      name: zod.string(),
-      description: zod.string().nullish(),
-      colors: zod.array(
-        zod.object({
-          hex: zod.string(),
-          name: zod.string(),
-          category: zod.enum(["best", "neutral", "avoid"]),
-        }),
-      ),
-      analysisId: zod.number().nullish(),
-      tags: zod.array(zod.string()),
-      isFeatured: zod.boolean(),
-      createdAt: zod.coerce.date(),
-    }),
-  ),
-  total: zod.number(),
-});
-
-/**
- * @summary Get color recommendations for the user
+ * @summary Get personalized recommendations
  */
 export const listRecommendationsQueryCategoryDefault = `all`;
 
@@ -363,7 +386,7 @@ export const ListRecommendationsResponse = zod.object({
 });
 
 /**
- * @summary Get a summary of user's color profile (wow endpoint)
+ * @summary Get color profile summary
  */
 export const GetRecommendationSummaryResponse = zod.object({
   seasonType: zod.string().nullish(),
@@ -382,8 +405,8 @@ export const GetAdminStatsResponse = zod.object({
   totalUsers: zod.number(),
   totalAnalyses: zod.number(),
   totalPalettes: zod.number(),
-  recentUsers: zod.number().describe("New users in last 7 days"),
-  recentAnalyses: zod.number().describe("Analyses in last 7 days"),
+  recentUsers: zod.number(),
+  recentAnalyses: zod.number(),
   seasonBreakdown: zod.array(
     zod.object({
       season: zod.string(),

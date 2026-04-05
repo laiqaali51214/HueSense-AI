@@ -6,9 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface RegisterBody {
-  email: string;
-  /** @minLength 8 */
-  password: string;
-  name: string;
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
 }

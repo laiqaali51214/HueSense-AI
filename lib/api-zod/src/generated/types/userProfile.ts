@@ -9,13 +9,14 @@ import type { UserProfileRole } from "./userProfileRole";
 
 export interface UserProfile {
   id: number;
+  clerkId?: string | null;
   email: string;
   name: string;
   role: UserProfileRole;
+  gender?: string | null;
   skinTone?: string | null;
   hairColor?: string | null;
   eyeColor?: string | null;
-  /** e.g. Spring, Summer, Autumn, Winter */
   seasonType?: string | null;
   totalAnalyses: number;
   totalPalettes: number;

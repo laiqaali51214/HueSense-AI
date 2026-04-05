@@ -18,36 +18,15 @@ export interface MessageResponse {
   message: string;
 }
 
-export interface RegisterBody {
-  email: string;
-  /** @minLength 8 */
-  password: string;
+export interface RequestUploadUrlBody {
   name: string;
+  size: number;
+  contentType: string;
 }
 
-export interface LoginBody {
-  email: string;
-  password: string;
-}
-
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
-
-export const UserRole = {
-  user: "user",
-  admin: "admin",
-} as const;
-
-export interface User {
-  id: number;
-  email: string;
-  name: string;
-  role: UserRole;
-  createdAt: string;
-}
-
-export interface AuthResponse {
-  user: User;
-  message: string;
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
 }
 
 export type UserProfileRole =
@@ -60,13 +39,14 @@ export const UserProfileRole = {
 
 export interface UserProfile {
   id: number;
+  clerkId?: string | null;
   email: string;
   name: string;
   role: UserProfileRole;
+  gender?: string | null;
   skinTone?: string | null;
   hairColor?: string | null;
   eyeColor?: string | null;
-  /** e.g. Spring, Summer, Autumn, Winter */
   seasonType?: string | null;
   totalAnalyses: number;
   totalPalettes: number;
@@ -75,16 +55,25 @@ export interface UserProfile {
 
 export interface UpdateProfileBody {
   name?: string;
+  gender?: string;
   skinTone?: string;
   hairColor?: string;
   eyeColor?: string;
 }
 
+export interface QuizAnswers {
+  gender?: string | null;
+  goals?: string[] | null;
+  challenges?: string[] | null;
+  perceivedSeason?: string | null;
+}
+
 export interface CreateAnalysisBody {
   /** Base64-encoded image data */
   imageBase64?: string;
-  /** URL to image (alternative to base64) */
+  /** Object storage path or URL to image */
   imageUrl?: string;
+  quizAnswers?: QuizAnswers;
   notes?: string;
 }
 
@@ -116,6 +105,7 @@ export interface Analysis {
   undertone: string;
   confidence: number;
   colors: ColorSwatch[];
+  quizAnswers?: QuizAnswers | null;
   notes?: string | null;
   createdAt: string;
 }
@@ -213,9 +203,7 @@ export interface AdminStats {
   totalUsers: number;
   totalAnalyses: number;
   totalPalettes: number;
-  /** New users in last 7 days */
   recentUsers: number;
-  /** Analyses in last 7 days */
   recentAnalyses: number;
   seasonBreakdown: AdminStatsSeasonBreakdownItem[];
   undertoneBreakdown: AdminStatsUndertoneBreakdownItem[];

@@ -3,20 +3,32 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HueSense AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User profile management
+  - name: analysis
+    description: Color analysis operations
+  - name: palettes
+    description: Color palette management
+  - name: recommendations
+    description: Style recommendations
+  - name: admin
+    description: Admin dashboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +36,368 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Users
+  /users/profile:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    put:
+      operationId: updateUserProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  # Analysis
+  /analysis:
+    post:
+      operationId: createAnalysis
+      tags: [analysis]
+      summary: Submit image for color analysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAnalysisBody"
+      responses:
+        "201":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          description: Bad request / low quality image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      operationId: listAnalyses
+      tags: [analysis]
+      summary: List user analyses
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of analyses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisList"
+
+  /analysis/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [analysis]
+      summary: Get analysis by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analysis/stats:
+    get:
+      operationId: getAnalysisStats
+      tags: [analysis]
+      summary: Get user's analysis statistics (wow endpoint)
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
+  # Palettes
+  /palettes:
+    get:
+      operationId: listPalettes
+      tags: [palettes]
+      summary: List saved palettes
+      responses:
+        "200":
+          description: List of palettes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaletteList"
+
+    post:
+      operationId: createPalette
+      tags: [palettes]
+      summary: Save a color palette
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaletteBody"
+      responses:
+        "201":
+          description: Palette saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Palette"
+
+  /palettes/{id}:
+    get:
+      operationId: getPalette
+      tags: [palettes]
+      summary: Get palette by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Palette details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Palette"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deletePalette
+      tags: [palettes]
+      summary: Delete a saved palette
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /palettes/featured:
+    get:
+      operationId: getFeaturedPalettes
+      tags: [palettes]
+      summary: Get featured/trending palettes (wow endpoint)
+      responses:
+        "200":
+          description: Featured palettes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaletteList"
+
+  # Recommendations
+  /recommendations:
+    get:
+      operationId: listRecommendations
+      tags: [recommendations]
+      summary: Get color recommendations for the user
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [clothing, makeup, accessories, all]
+            default: all
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationList"
+
+  /recommendations/summary:
+    get:
+      operationId: getRecommendationSummary
+      tags: [recommendations]
+      summary: Get a summary of user's color profile (wow endpoint)
+      responses:
+        "200":
+          description: Color profile summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSummary"
+
+  # Admin
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Admin dashboard statistics
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users (admin)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +405,418 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error, message]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    # Auth
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+      required: [email, password, name]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required: [user, message]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, name, role, createdAt]
+
+    # User Profile
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        skinTone:
+          type: string
+          nullable: true
+        hairColor:
+          type: string
+          nullable: true
+        eyeColor:
+          type: string
+          nullable: true
+        seasonType:
+          type: string
+          nullable: true
+          description: e.g. Spring, Summer, Autumn, Winter
+        totalAnalyses:
+          type: integer
+        totalPalettes:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, name, role, totalAnalyses, totalPalettes, createdAt]
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        skinTone:
+          type: string
+        hairColor:
+          type: string
+        eyeColor:
+          type: string
+
+    # Analysis
+    CreateAnalysisBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image data
+        imageUrl:
+          type: string
+          description: URL to image (alternative to base64)
+        notes:
+          type: string
+      required: []
+
+    ColorSwatch:
+      type: object
+      properties:
+        hex:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [best, neutral, avoid]
+      required: [hex, name, category]
+
+    Analysis:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        skinTone:
+          type: string
+        hairColor:
+          type: string
+        eyeColor:
+          type: string
+        seasonType:
+          type: string
+          description: Spring, Summer, Autumn, Winter
+        undertone:
+          type: string
+          description: warm, cool, neutral
+        confidence:
+          type: number
+          format: float
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorSwatch"
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, skinTone, hairColor, eyeColor, seasonType, undertone, confidence, colors, createdAt]
+
+    AnalysisList:
+      type: object
+      properties:
+        analyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Analysis"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required: [analyses, total, limit, offset]
+
+    AnalysisStats:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        mostCommonSeason:
+          type: string
+          nullable: true
+        mostCommonUndertone:
+          type: string
+          nullable: true
+        recentAnalysis:
+          $ref: "#/components/schemas/Analysis"
+          nullable: true
+        seasonBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              season:
+                type: string
+              count:
+                type: integer
+            required: [season, count]
+      required: [totalAnalyses, seasonBreakdown]
+
+    # Palettes
+    CreatePaletteBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorSwatch"
+        analysisId:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+      required: [name, colors]
+
+    Palette:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorSwatch"
+        analysisId:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        isFeatured:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, name, colors, tags, isFeatured, createdAt]
+
+    PaletteList:
+      type: object
+      properties:
+        palettes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Palette"
+        total:
+          type: integer
+      required: [palettes, total]
+
+    # Recommendations
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum: [clothing, makeup, accessories]
+        title:
+          type: string
+        description:
+          type: string
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorSwatch"
+        seasonType:
+          type: string
+        tip:
+          type: string
+      required: [id, category, title, description, colors, seasonType, tip]
+
+    RecommendationList:
+      type: object
+      properties:
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recommendation"
+        category:
+          type: string
+      required: [recommendations, category]
+
+    RecommendationSummary:
+      type: object
+      properties:
+        seasonType:
+          type: string
+          nullable: true
+        undertone:
+          type: string
+          nullable: true
+        keyColors:
+          type: array
+          items:
+            type: string
+        avoidColors:
+          type: array
+          items:
+            type: string
+        stylePersonality:
+          type: string
+          nullable: true
+        topTip:
+          type: string
+          nullable: true
+        totalRecommendations:
+          type: integer
+      required: [keyColors, avoidColors, totalRecommendations]
+
+    # Admin
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalAnalyses:
+          type: integer
+        totalPalettes:
+          type: integer
+        recentUsers:
+          type: integer
+          description: New users in last 7 days
+        recentAnalyses:
+          type: integer
+          description: Analyses in last 7 days
+        seasonBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              season:
+                type: string
+              count:
+                type: integer
+            required: [season, count]
+        undertoneBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              undertone:
+                type: string
+              count:
+                type: integer
+            required: [undertone, count]
+      required: [totalUsers, totalAnalyses, totalPalettes, recentUsers, recentAnalyses, seasonBreakdown, undertoneBreakdown]
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        totalAnalyses:
+          type: integer
+        totalPalettes:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, name, role, totalAnalyses, totalPalettes, createdAt]
+
+    AdminUserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required: [users, total, limit, offset]
